@@ -215,13 +215,16 @@ html, body {
   transform: translate(-50%, -50%) scale(0.8);
   pointer-events: none;
   font-weight: 900;
-  font-size: 1.35rem;
-  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
   color: #fde047;
   text-shadow: 0 2px 14px rgba(250, 204, 21, 0.85), 0 0 5px #000;
   opacity: 0;
   transition: opacity 0.18s ease, transform 0.22s ease;
-  white-space: nowrap;
+  white-space: pre-line;
+  text-align: center;
+  max-width: 94%;
   z-index: 6;
 }
 

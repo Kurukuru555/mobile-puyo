@@ -29,6 +29,55 @@
   const CHAIN_POWER = [0, 0, 8, 16, 32, 64, 96, 128, 160, 192, 224, 256, 288];
   const COLOR_BONUS = [0, 0, 3, 6, 12, 24];
 
+  const CHAIN_VOICES = [
+    '',
+    'ダイキストーム',
+    'カズハストーム',
+    'カズキストーム',
+    'ユウコストーム',
+    'ノブコストーム',
+    'マサキストーム',
+    'ネコノオバアチャンストーム',
+    'ネコノオジイチャンストーム',
+    'プロストーム',
+  ];
+
+  function getChainVoiceName(chain) {
+    if (chain <= 0) return '';
+    return CHAIN_VOICES[Math.min(chain, 9)];
+  }
+
+  let jaVoice = null;
+  function loadJaVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return;
+    jaVoice =
+      voices.find((v) => v.lang === 'ja-JP' && /Google|Kyoko|O-Ren|Nanami|Haruka/i.test(v.name)) ||
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ja')) ||
+      null;
+  }
+  if ('speechSynthesis' in window) {
+    loadJaVoice();
+    window.speechSynthesis.onvoiceschanged = loadJaVoice;
+  }
+
+  function speakChainVoice(chain) {
+    if (!soundEnabled || !('speechSynthesis' in window)) return;
+    const text = getChainVoiceName(chain);
+    if (!text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ja-JP';
+      if (jaVoice) utter.voice = jaVoice;
+      utter.rate = Math.min(1.45, 1.2 + chain * 0.03);
+      utter.pitch = Math.min(1.5, 1.05 + (chain - 1) * 0.06);
+      utter.volume = 1.0;
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
   // --- Seeded PRNG (Mulberry32) for identical piece order in VS ---
   let rngState = Date.now() >>> 0;
   function seedRng(seed) {
@@ -622,9 +671,10 @@
         g.cells.forEach(([r, c]) => toPop.set(`${r},${c}`, [r, c]));
       });
 
-      // Add orthogonally adjacent Ojama puyos
-      const ojamaToPop = [];
-      for (const [r, c] of toPop.values()) {
+      // Official Puyo rule: ONLY Ojama directly adjacent (up/down/left/right) to a popping colored puyo pops.
+      // Snapshot colored cells first so Ojama never chains into other Ojama!
+      const coloredCells = Array.from(toPop.values());
+      for (const [r, c] of coloredCells) {
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
         for (const [dr, dc] of dirs) {
           const nr = r + dr;
@@ -632,7 +682,6 @@
           if (nr >= HIDDEN_ROWS && nr < TOTAL_ROWS && nc >= 0 && nc < COLS && board[nr][nc] === 'O') {
             const key = `${nr},${nc}`;
             if (!toPop.has(key)) {
-              ojamaToPop.push([nr, nc]);
               toPop.set(key, [nr, nc]);
             }
           }
@@ -649,10 +698,9 @@
       const gained = totalCleared * 10 * mult;
       score += gained;
 
-      // Ojama generation & Offset (VS mode)
-      let label = `${currentChain}連鎖!`;
-      if (currentChain >= 5) label = `${currentChain}連鎖!! すごい!!`;
-      else if (currentChain >= 3) label = `${currentChain}連鎖!!`;
+      // Custom Chain Voice & Floating Text
+      const voiceName = getChainVoiceName(currentChain);
+      let label = `${currentChain}連鎖\n${voiceName}!`;
 
       if (mode === 'vs') {
         const totalPoints = gained + ojamaRemainder;
@@ -668,15 +716,16 @@
           if (sendCount > 0) {
             mp.sendAttack(sendCount);
             sfx.attack();
-            label = `${currentChain}連鎖! +${sendCount}`;
+            label = `${currentChain}連鎖 +${sendCount}\n${voiceName}!`;
           } else if (offset > 0) {
             sfx.offset();
-            label = `${currentChain}連鎖 相殺!`;
+            label = `${currentChain}連鎖 相殺!\n${voiceName}!`;
           }
         }
       }
 
       sfx.chain(currentChain);
+      speakChainVoice(currentChain);
       vibrate(currentChain >= 3 ? [20, 25, 30] : 16);
       showFloatingText(label);
       updateHUD();
