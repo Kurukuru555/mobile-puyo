@@ -677,24 +677,24 @@ html, body {
   color: #fb7185;
 }
 
-/* Bottom Touch Controls (Raised for comfortable thumb reach) */
+/* Bottom Touch Controls (Raised well above bottom edge for natural thumb reach) */
 .controls-area {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 32px);
+  gap: 12px;
+  padding: 10px 8px calc(env(safe-area-inset-bottom, 0px) + 84px);
 }
 
-/* Inverted-T / D-pad without Up */
+/* Inverted-T / D-pad without Up (compact & thumb-friendly) */
 .dpad-cluster {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 48px);
-  gap: 6px;
-  flex: 1.15;
-  max-width: 184px;
+  gap: 4px;
+  flex: 1.1;
+  max-width: 158px;
 }
 
 .dpad-cluster [data-action="left"] {
@@ -715,10 +715,10 @@ html, body {
 .action-cluster {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: 64px;
+  grid-template-rows: 62px;
   gap: 10px;
   flex: 1;
-  max-width: 154px;
+  max-width: 148px;
   align-self: center;
 }
 
@@ -751,7 +751,7 @@ html, body {
 
 @media (max-height: 670px) {
   .controls-area {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
   }
   .dpad-cluster {
     grid-template-rows: repeat(2, 42px);

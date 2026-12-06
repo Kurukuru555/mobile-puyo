@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-puyo-v4';
+const CACHE_NAME = 'neon-puyo-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -30,19 +30,18 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-First: always fetch latest when online, fall back to cache when offline
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((res) => {
-          if (!res || res.status !== 200 || res.type !== 'basic') return res;
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
   );
 });
