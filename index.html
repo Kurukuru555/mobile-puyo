@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1024" />
+  <meta name="description" content="最大4人までオンライン通信対戦できるスマホ向けぷよぷよWebアプリ。連鎖・おじゃま相殺・レトロBGM対応。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NEON PUYO" />
+  <meta property="og:title" content="NEON PUYO - 最大4人通信対戦" />
+  <meta property="og:description" content="スマホで遊べる最大4人オンライン対戦ぷよぷよWebアプリ" />
+  <meta property="og:type" content="website" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>NEON PUYO - 4P Online</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">PUYO</div>
+      <div class="stats-inline">
+        <div class="stat-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="score" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">MAX</span>
+          <span id="max-chain" class="stat-value">0連鎖</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-vs-top" class="icon-btn vs-icon-btn" aria-label="最大4人通信対戦" title="最大4人通信対戦">⚔️</button>
+        <button id="btn-bgm" class="icon-btn" aria-label="BGM切替" title="BGM切替">🎵</button>
+        <button id="btn-sound" class="icon-btn" aria-label="効果音切替" title="効果音切替">🔊</button>
+        <button id="btn-pause" class="icon-btn" aria-label="一時停止" title="一時停止">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main Play Area -->
+    <main class="play-area">
+      <!-- Left/Center: Ojama Warning Tray + Puyo Board -->
+      <section class="board-column">
+        <div id="ojama-tray" class="ojama-tray" aria-label="予告おじゃまぷよ">
+          <span class="ojama-placeholder">おじゃまなし</span>
+        </div>
+
+        <div class="board-wrapper" id="board-wrapper">
+          <canvas id="board-canvas"></canvas>
+          <div id="floating-text" class="floating-text" aria-live="polite"></div>
+          <div id="countdown-text" class="countdown-text hidden" aria-live="assertive">3</div>
+
+          <!-- Overlay: Start / Pause / Game Over / VS Result -->
+          <div id="overlay" class="overlay">
+            <div class="overlay-card">
+              <h1 id="overlay-title" class="overlay-title">NEON PUYO</h1>
+              <p id="overlay-subtitle" class="overlay-subtitle">同じ色を4つつなげて大連鎖！最大4人で通信対戦！</p>
+              <div id="overlay-score-box" class="overlay-score-box hidden">
+                <div class="overlay-score-row">
+                  <span id="final-row1-label">SCORE</span>
+                  <strong id="final-score">0</strong>
+                </div>
+                <div class="overlay-score-row">
+                  <span id="final-row2-label">MAX CHAIN</span>
+                  <strong id="final-best">0連鎖</strong>
+                </div>
+              </div>
+              <button id="btn-start" class="primary-btn">SOLO START</button>
+              <button id="btn-vs-open" class="vs-btn">⚔️ 最大4人 通信対戦</button>
+              <button id="btn-rematch" class="primary-btn hidden">もう一戦スタート！</button>
+              <button id="btn-restart" class="secondary-btn hidden">RESTART</button>
+              <button id="btn-leave-vs" class="secondary-btn hidden">ソロモードへ戻る</button>
+              <div class="controls-hint">
+                <span>スワイプ: 移動 / 下フリック: 落下 / タップ: 回転</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Side Panel: Next Pairs + Best (Solo) / Up to 3 Rivals (VS) -->
+      <aside class="side-panel">
+        <div class="panel-box next-box">
+          <div class="panel-title">NEXT</div>
+          <canvas id="next-canvas" width="84" height="102"></canvas>
+        </div>
+
+        <div class="panel-box best-box" id="best-box">
+          <div class="panel-title">BEST</div>
+          <div id="best-score" class="best-value">0</div>
+        </div>
+
+        <!-- Up to 3 Live Opponent Mini-Boards in 2-4P VS Mode -->
+        <div id="rivals-panel" class="rivals-panel hidden" aria-label="対戦相手の盤面"></div>
+      </aside>
+    </main>
+
+    <!-- Bottom Touch Controls -->
+    <footer class="controls-area" aria-label="ゲーム操作ボタン">
+      <div class="dpad-cluster">
+        <button class="ctrl-btn" data-action="left" aria-label="左へ移動">
+          <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+        </button>
+        <button class="ctrl-btn" data-action="down" aria-label="高速落下">
+          <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+        </button>
+        <button class="ctrl-btn" data-action="right" aria-label="右へ移動">
+          <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+        </button>
+      </div>
+
+      <div class="action-cluster">
+        <button class="ctrl-btn ctrl-drop" data-action="quickDrop" aria-label="一気落とし">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M11 4h2v9.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17V4zm-6 14h14v2H5v-2z"/></svg>
+        </button>
+        <button class="ctrl-btn ctrl-rotate" data-action="rotateCCW" aria-label="左回転">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M7.11 8.53L5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg>
+        </button>
+        <button class="ctrl-btn ctrl-rotate ctrl-primary" data-action="rotateCW" aria-label="右回転">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M15.55 5.55L11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42l1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 4-Player VS Lobby Modal -->
+  <div id="vs-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="vs-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="vs-modal-title">⚔️ 最大4人 通信対戦</h2>
+        <button id="btn-vs-close" class="icon-btn" aria-label="閉じる">✕</button>
+      </div>
+
+      <!-- Menu View -->
+      <div id="vs-view-menu" class="vs-section">
+        <label class="field-label">
+          <span>ニックネーム（任意）</span>
+          <input id="input-player-name" class="text-input" type="text" maxlength="8" placeholder="例: くるくる" />
+        </label>
+
+        <button id="btn-create-room" class="primary-btn">ルームを作成する（ホスト）</button>
+
+        <div class="vs-divider"><span>またはコードで参加</span></div>
+
+        <div class="join-row">
+          <input id="input-room-code" class="code-input" type="text" maxlength="6" placeholder="4文字コード" autocomplete="off" autocapitalize="characters" />
+          <button id="btn-join-room" class="vs-btn join-btn">参加</button>
+        </div>
+      </div>
+
+      <!-- Room Waiting View -->
+      <div id="vs-view-wait" class="vs-section hidden">
+        <div class="code-display-row">
+          <div>
+            <div class="code-display-label">ルームコード</div>
+            <div id="display-room-code" class="code-display">----</div>
+          </div>
+          <div class="share-col">
+            <button id="btn-copy-link" class="secondary-btn small-btn">URLコピー</button>
+            <button id="btn-share-link" class="primary-btn small-btn hidden">友だちに送る</button>
+          </div>
+        </div>
+
+        <div class="roster-box">
+          <div class="roster-header">
+            <span>参加メンバー</span>
+            <span id="roster-count">1 / 4</span>
+          </div>
+          <ul id="roster-list" class="roster-list"></ul>
+        </div>
+
+        <button id="btn-host-start" class="vs-btn hidden" disabled>2人以上で対戦スタート！</button>
+        <p id="guest-wait-hint" class="wait-hint hidden">ホストが対戦を開始するのを待っています...</p>
+        <button id="btn-cancel-room" class="secondary-btn">ルームを退出</button>
+      </div>
+
+      <p id="vs-status" class="vs-status"></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="bgm.js"></script>
+  <script src="multiplayer.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
