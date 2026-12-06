@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-puyo-v1';
+const CACHE_NAME = 'neon-puyo-v2';
 const ASSETS = [
   './',
   './index.html',
